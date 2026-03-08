@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Halo</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root { --ease-spring:cubic-bezier(.34,1.4,.64,1); --ease-out:cubic-bezier(.22,1,.36,1); }
+
+[data-theme="light"] {
+  --bg:#f7f5f1; --bg-a:rgba(218,210,196,.5); --bg-b:rgba(196,208,220,.32);
+  --surface:#ffffff; --surface-2:#f2f0ec;
+  --border:rgba(178,166,152,.26); --border-2:rgba(155,142,128,.45);
+  --text:#26221e; --text-2:#7a726a; --text-3:#b8b0a6;
+  --text-inv:rgba(255,255,255,.84); --accent:#26221e; --accent-soft:rgba(38,34,30,.055);
+  --ring:rgba(158,146,132,.11); --ring-find:rgba(140,120,100,.22); --ring-live:rgba(120,100,80,.2);
+  --sh-sm:0 1px 3px rgba(0,0,0,.04),0 4px 14px rgba(0,0,0,.05);
+  --sh-md:0 2px 6px rgba(0,0,0,.04),0 12px 36px rgba(0,0,0,.08),0 28px 60px rgba(0,0,0,.055);
+  --sh-lg:0 2px 4px rgba(0,0,0,.04),0 16px 48px rgba(0,0,0,.1),0 40px 90px rgba(0,0,0,.065);
+  --end-stroke:#c09088; --end-bg:#fff2f0; --end-b:rgba(192,128,118,.28);
+  --muted-bg:#fff8f6; --muted-b:rgba(198,152,142,.3); --dot:#a0bc98;
+  --toast-bg:rgba(38,34,30,.9); --toast-c:rgba(247,245,241,.9);
+  --overlay-bg:rgba(247,245,241,.8); --success:#6a9c6a;
+}
+[data-theme="dark"] {
+  --bg:#111009; --bg-a:rgba(55,46,36,.65); --bg-b:rgba(24,32,46,.5);
+  --surface:#1c1a16; --surface-2:#252219;
+  --border:rgba(255,255,255,.085); --border-2:rgba(255,255,255,.16);
+  --text:#eae6de; --text-2:#88807a; --text-3:#504a44;
+  --text-inv:rgba(17,16,9,.86); --accent:#eae6de; --accent-soft:rgba(234,230,222,.065);
+  --ring:rgba(255,255,255,.06); --ring-find:rgba(255,255,255,.14); --ring-live:rgba(255,255,255,.11);
+  --sh-sm:0 1px 3px rgba(0,0,0,.22),0 4px 14px rgba(0,0,0,.28);
+  --sh-md:0 2px 6px rgba(0,0,0,.3),0 12px 36px rgba(0,0,0,.42),0 28px 60px rgba(0,0,0,.32);
+  --sh-lg:0 2px 4px rgba(0,0,0,.3),0 16px 48px rgba(0,0,0,.52),0 40px 90px rgba(0,0,0,.38);
+  --end-stroke:#b88880; --end-bg:#1e1414; --end-b:rgba(185,108,98,.24);
+  --muted-bg:#201616; --muted-b:rgba(198,128,118,.24); --dot:#78a870;
+  --toast-bg:rgba(234,230,222,.94); --toast-c:rgba(17,16,9,.88);
+  --overlay-bg:rgba(17,16,9,.82); --success:#78a870;
+}
+
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body {
+  font-family:'Plus Jakarta Sans',sans-serif;font-weight:400;
+  background:var(--bg);color:var(--text);
+  display:flex;flex-direction:column;min-height:100vh;
+  transition:background .4s var(--ease-out),color .4s;
+}
+body::before {
+  content:'';position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 65% 52% at 16% 8%,var(--bg-a) 0%,transparent 68%),
+             radial-gradient(ellipse 50% 46% at 84% 92%,var(--bg-b) 0%,transparent 64%);
+  pointer-events:none;
+}
+
+/* ── HEADER ── */
+header{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;padding:1.45rem 2.2rem}
+.wordmark{font-size:.88rem;font-weight:600;letter-spacing:.22em;text-transform:lowercase;color:var(--text);opacity:.45;transition:color .4s}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:.7rem}
+.theme-btn{width:40px;height:22px;border-radius:100px;background:var(--surface-2);border:1px solid var(--border);cursor:pointer;position:relative;flex-shrink:0;transition:background .35s,border-color .35s}
+.theme-btn::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:var(--text-2);transition:transform .35s var(--ease-spring),background .35s}
+[data-theme="dark"] .theme-btn::after{transform:translateX(18px)}
+.t-icon{position:absolute;top:50%;font-size:.58rem;line-height:1;transform:translateY(-50%);pointer-events:none;transition:opacity .3s}
+.t-sun{left:4px;opacity:1}.t-moon{right:4px;opacity:0}
+[data-theme="dark"] .t-sun{opacity:0}[data-theme="dark"] .t-moon{opacity:1}
+.signin-btn{font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-2);background:none;border:1px solid var(--border);border-radius:100px;padding:.44rem 1.1rem;cursor:pointer;transition:border-color .2s,color .2s,background .2s}
+.signin-btn:hover{border-color:var(--border-2);color:var(--text);background:var(--accent-soft)}
+.user-pill{display:none;align-items:center;gap:.55rem;font-size:.7rem;font-weight:500;color:var(--text-2)}
+.user-av{width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:700;color:var(--text-2)}
+.signout-lnk{font-family:'Plus Jakarta Sans',sans-serif;font-size:.66rem;color:var(--text-3);background:none;border:none;cursor:pointer;letter-spacing:.06em;transition:color .2s}
+.signout-lnk:hover{color:var(--text-2)}
+
+/* ── MAIN ── */
+main{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:4rem}
+.status{font-size:.63rem;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--text-3);margin-bottom:3rem;min-height:.9rem;transition:color .4s}
+@keyframes ellipsis{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+.status .ell::after{content:'';animation:ellipsis 1.6s steps(4,end) infinite}
+
+/* ── RINGS ── */
+.ring-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.ring{position:absolute;border-radius:50%;border:1px solid var(--ring);animation:idleR 5.5s ease-out infinite;pointer-events:none;transition:border-color .4s}
+.ring:nth-child(1){width:216px;height:216px;animation-delay:0s}
+.ring:nth-child(2){width:290px;height:290px;animation-delay:1.2s}
+.ring:nth-child(3){width:364px;height:364px;animation-delay:2.4s}
+@keyframes idleR{0%{opacity:0;transform:scale(.8)}18%{opacity:1}100%{opacity:0;transform:scale(1.02)}}
+.ring.finding{border-color:var(--ring-find);animation:findR 1.5s ease-out infinite}
+.ring.finding:nth-child(1){animation-delay:0s}.ring.finding:nth-child(2){animation-delay:.3s}.ring.finding:nth-child(3){animation-delay:.6s}
+@keyframes findR{0%{opacity:0;transform:scale(.82)}28%{opacity:.9}100%{opacity:0;transform:scale(1.07)}}
+.ring.live{border-color:var(--ring-live);animation:liveR 2.8s ease-out infinite}
+.ring.live:nth-child(1){animation-delay:0s}.ring.live:nth-child(2){animation-delay:.65s}.ring.live:nth-child(3){animation-delay:1.3s}
+@keyframes liveR{0%{opacity:0;transform:scale(.87)}16%{opacity:.85}100%{opacity:0;transform:scale(1.04)}}
+
+/* ── CIRCLE ── */
+.circle{position:relative;z-index:2;width:152px;height:152px;border-radius:50%;background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-md);display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:transform .35s var(--ease-spring),box-shadow .35s,background .35s,border-color .4s}
+.circle::before{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.5) 0%,transparent 55%);pointer-events:none;transition:opacity .4s}
+[data-theme="dark"] .circle::before{opacity:.06}
+.circle:hover{transform:scale(1.044);box-shadow:var(--sh-lg)}
+.circle:active{transform:scale(.964)}
+.circle.finding{border-color:var(--border-2)}.circle.active{border-color:var(--border-2)}.circle.muted{background:var(--muted-bg);border-color:var(--muted-b)}
+.circle svg{width:28px;height:28px;transition:transform .2s}
+.circle:hover svg{transform:scale(1.07)}
+
+/* ── BELOW ── */
+.below{margin-top:2.5rem;display:flex;flex-direction:column;align-items:center;gap:.55rem;min-height:72px}
+.timer{font-size:1.95rem;font-weight:300;letter-spacing:.1em;color:var(--text);font-variant-numeric:tabular-nums;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s,color .4s}
+.timer.show{opacity:1;transform:translateY(0)}
+.peer-row{display:flex;align-items:center;gap:.5rem;font-size:.62rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;color:var(--text-3);opacity:0;transform:translateY(5px);transition:opacity .45s .06s,transform .45s .06s,color .4s}
+.peer-row.show{opacity:1;transform:translateY(0)}
+.pdot{width:5px;height:5px;border-radius:50%;background:var(--dot);animation:pd 2.5s ease-in-out infinite;transition:background .4s}
+@keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
+.cancel-btn{font-family:'Plus Jakarta Sans',sans-serif;font-size:.63rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--text-3);background:none;border:none;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .35s,color .2s}
+.cancel-btn.show{opacity:1;pointer-events:all}
+.cancel-btn:hover{color:var(--text-2)}
+
+/* ── CONTROLS ── */
+.controls{display:flex;align-items:center;gap:1rem;margin-top:2.2rem;opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .45s .12s,transform .45s .12s}
+.controls.show{opacity:1;transform:translateY(0);pointer-events:all}
+.ctrl-btn{width:48px;height:48px;border-radius:50%;position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--border);box-shadow:var(--sh-sm);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .25s var(--ease-spring),box-shadow .25s,background .25s,border-color .4s}
+.ctrl-btn::before{content:'';position:absolute;inset:0;border-radius:50%;background:linear-gradient(145deg,rgba(255,255,255,.42) 0%,transparent 52%);pointer-events:none}
+.ctrl-btn:hover{transform:translateY(-2px) scale(1.07);box-shadow:var(--sh-md)}
+.ctrl-btn:active{transform:scale(.93)}
+.ctrl-btn svg{width:16px;height:16px;position:relative;z-index:1}
+.ctrl-btn.is-muted{background:var(--muted-bg);border-color:var(--muted-b)}
+.ctrl-btn.end-btn{background:var(--end-bg);border-color:var(--end-b)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:2.4rem;left:50%;transform:translateX(-50%) translateY(6px);background:var(--toast-bg);color:var(--toast-c);font-size:.63rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:.52rem 1.3rem;border-radius:100px;opacity:0;pointer-events:none;transition:opacity .28s,transform .28s,background .4s,color .4s;z-index:200;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── OVERLAY ── */
+.overlay{position:fixed;inset:0;background:var(--overlay-bg);backdrop-filter:blur(20px) saturate(1.08);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .3s,background .4s}
+.overlay.open{opacity:1;pointer-events:all}
+
+/* ── CARD ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:2.4rem 2.1rem 2.1rem;width:360px;box-shadow:var(--sh-lg);transform:translateY(14px) scale(.97);transition:transform .38s var(--ease-spring),background .4s,border-color .4s;position:relative}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;border-radius:22px 22px 0 0;background:linear-gradient(90deg,transparent 8%,rgba(255,255,255,.5) 38%,rgba(255,255,255,.5) 62%,transparent 92%);pointer-events:none}
+[data-theme="dark"] .card::before{opacity:.28}
+.overlay.open .card{transform:translateY(0) scale(1)}
+.card-x{position:absolute;top:1rem;right:1rem;width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);color:var(--text-3);font-size:.78rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s}
+.card-x:hover{background:var(--border);color:var(--text)}
+.card-title{font-size:1.22rem;font-weight:700;letter-spacing:-.02em;color:var(--text);margin-bottom:.25rem;transition:color .4s}
+.card-sub{font-size:.7rem;letter-spacing:.06em;color:var(--text-3);margin-bottom:1.4rem;transition:color .4s}
+
+/* ── AUTH TABS ── */
+.auth-tabs{display:flex;gap:0;margin-bottom:1.6rem;background:var(--surface-2);border-radius:11px;padding:3px}
+.auth-tab{flex:1;padding:.55rem;font-family:'Plus Jakarta Sans',sans-serif;font-size:.7rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);background:none;border:none;border-radius:9px;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.auth-tab.active{background:var(--surface);color:var(--text);box-shadow:var(--sh-sm)}
+
+/* ── OAUTH BUTTONS ── */
+.oauth-col{display:flex;flex-direction:column;gap:.55rem;margin-bottom:1.1rem}
+.oauth-big{width:100%;padding:.72rem 1rem;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;font-family:'Plus Jakarta Sans',sans-serif;font-size:.82rem;font-weight:600;color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.65rem;transition:background .15s,border-color .15s,color .15s,transform .15s;letter-spacing:.02em}
+.oauth-big:hover{background:var(--border);border-color:var(--border-2);color:var(--text);transform:translateY(-1px)}
+.oauth-big:active{transform:scale(.99)}
+.oauth-big:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* Google brand colors on hover */
+.oauth-big.google:hover .oauth-icon { filter: none; }
+
+/* ── DIVIDER ── */
+.sep{display:flex;align-items:center;gap:.75rem;margin:.2rem 0 1rem;font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
+.sep::before,.sep::after{content:'';flex:1;height:1px;background:var(--border);transition:background .4s}
+
+/* ── FIELDS ── */
+.field{margin-bottom:.82rem}
+.f-lbl{display:block;font-size:.58rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--text-3);margin-bottom:.42rem}
+.f-in{width:100%;padding:.7rem 1rem;background:var(--surface-2);border:1px solid var(--border);border-radius:11px;font-family:'Plus Jakarta Sans',sans-serif;font-size:.875rem;color:var(--text);outline:none;transition:border-color .2s,background .2s,box-shadow .2s,color .4s}
+.f-in:focus{border-color:var(--border-2);background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft)}
+.f-in::placeholder{color:var(--text-3)}
+
+/* ── STATUS BANNERS ── */
+.banner{display:none;align-items:center;gap:.6rem;padding:.65rem .9rem;border-radius:10px;font-size:.75rem;font-weight:500;line-height:1.4;margin-bottom:.9rem}
+.banner.error{background:rgba(200,80,70,.08);border:1px solid rgba(200,80,70,.18);color:#c05050}
+.banner.success{background:rgba(100,160,100,.08);border:1px solid rgba(100,160,100,.18);color:var(--success)}
+.banner.show{display:flex}
+.banner svg{width:15px;height:15px;flex-shrink:0}
+
+/* ── SUBMIT ── */
+.sbtn{width:100%;padding:.78rem;background:var(--accent);border:none;border-radius:11px;color:var(--text-inv);font-family:'Plus Jakarta Sans',sans-serif;font-size:.7rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;margin-top:.3rem;transition:opacity .2s,transform .15s,background .4s,color .4s}
+.sbtn:hover{opacity:.82;transform:translateY(-1px)}
+.sbtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+
+/* ── CONFIRM EMAIL VIEW ── */
+.confirm-view{text-align:center;padding:.5rem 0}
+.confirm-icon{font-size:2.5rem;margin-bottom:.8rem}
+.confirm-title{font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:.4rem;letter-spacing:-.01em}
+.confirm-body{font-size:.78rem;color:var(--text-3);line-height:1.55;margin-bottom:1.4rem}
+.confirm-body strong{color:var(--text-2);font-weight:600}
+.resend-btn{font-family:'Plus Jakarta Sans',sans-serif;font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3);background:none;border:1px solid var(--border);border-radius:100px;padding:.42rem 1rem;cursor:pointer;transition:color .2s,border-color .2s}
+.resend-btn:hover{color:var(--text-2);border-color:var(--border-2)}
+
+/* ── CHAT ── */
+.chat-list{display:flex;flex-direction:column;gap:.6rem;max-height:210px;overflow-y:auto;margin:0 -2.1rem;padding:0 2.1rem .85rem}
+.chat-list::-webkit-scrollbar{width:3px}
+.chat-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.cmsg{max-width:80%}.cmsg.me{align-self:flex-end}
+.cmsg-who{font-size:.55rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);margin-bottom:.22rem}
+.cmsg.me .cmsg-who{text-align:right}
+.cmsg-bubble{padding:.52rem .88rem;border-radius:12px;font-size:.82rem;line-height:1.46}
+.cmsg:not(.me) .cmsg-bubble{background:var(--surface-2);color:var(--text);border-radius:4px 12px 12px 12px;transition:background .4s,color .4s}
+.cmsg.me .cmsg-bubble{background:var(--accent);color:var(--text-inv);border-radius:12px 4px 12px 12px;transition:background .4s,color .4s}
+.chat-bar{display:flex;gap:.5rem;padding:.7rem 0 0;border-top:1px solid var(--border);margin:0 -2.1rem;padding-left:2.1rem;padding-right:2.1rem}
+.chat-bar input{flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:.5rem .85rem;font-family:'Plus Jakarta Sans',sans-serif;font-size:.82rem;color:var(--text);outline:none;transition:border-color .2s,background .2s,color .4s}
+.chat-bar input:focus{border-color:var(--border-2);background:var(--surface)}
+.chat-bar input::placeholder{color:var(--text-3)}
+.chat-send{width:34px;height:34px;border-radius:9px;background:var(--accent);border:none;color:var(--text-inv);font-size:.8rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .2s,background .4s}
+.chat-send:hover{opacity:.8}
+</style>
+</head>
+<body>
+
+<header>
+  <span class="wordmark">halo</span>
+  <div class="header-right">
+    <div class="user-pill" id="uPill">
+      <div class="user-av" id="uAv">?</div>
+      <span id="uName">—</span>
+      <button class="signout-lnk" onclick="signOut()">Sign out</button>
+    </div>
+    <button class="theme-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+      <span class="t-icon t-sun">☀</span>
+      <span class="t-icon t-moon">◑</span>
+    </button>
+    <button class="signin-btn" id="signinBtn" onclick="openM('authOverlay')">Sign in</button>
+  </div>
+</header>
+
+<main>
+  <p class="status" id="status">Tap to begin</p>
+  <div class="ring-wrap">
+    <div class="ring" id="r1"></div>
+    <div class="ring" id="r2"></div>
+    <div class="ring" id="r3"></div>
+    <div class="circle" id="circle" onclick="handleTap()">
+      <svg id="micSvg" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10a7 7 0 0 0 14 0"/>
+        <line x1="12" y1="17" x2="12" y2="21"/>
+        <line x1="9" y1="21" x2="15" y2="21"/>
+      </svg>
+    </div>
+  </div>
+  <div class="below">
+    <div class="timer" id="timer">00:00</div>
+    <div class="peer-row" id="peerRow">
+      <span class="pdot"></span>
+      <span id="peerName">Connected</span>
+    </div>
+    <button class="cancel-btn" id="cancelBtn" onclick="cancelSearch()">Cancel</button>
+  </div>
+  <div class="controls" id="controls">
+    <button class="ctrl-btn" id="muteBtn" onclick="toggleMute(event)" title="Mute">
+      <svg id="muteIco" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10a7 7 0 0 0 14 0"/>
+        <line x1="12" y1="17" x2="12" y2="21"/>
+        <line x1="9" y1="21" x2="15" y2="21"/>
+      </svg>
+    </button>
+    <button class="ctrl-btn" onclick="openM('chatOverlay')" title="Chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+    </button>
+    <button class="ctrl-btn end-btn" onclick="endCall()" title="End call">
+      <svg viewBox="0 0 24 24" fill="none" stroke="var(--end-stroke)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="1" y1="1" x2="23" y2="23"/>
+        <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55M5 5a10.94 10.94 0 0 0-1.91 1.45A11 11 0 0 0 2.05 12.55M10.68 6.07a11 11 0 0 1 5.91.14M4.36 17.44A10.95 10.95 0 0 0 8 19.88M7.32 10.4a6 6 0 0 1 8.36 8.36"/>
+      </svg>
+    </button>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══ AUTH MODAL ═══ -->
+<div class="overlay" id="authOverlay">
+  <div class="card">
+    <button class="card-x" onclick="closeM('authOverlay')">✕</button>
+
+    <!-- TABS -->
+    <div class="auth-tabs" id="authTabs">
+      <button class="auth-tab active" id="tabLogin"    onclick="switchTab('login')">Sign in</button>
+      <button class="auth-tab"        id="tabRegister" onclick="switchTab('register')">Create account</button>
+    </div>
+
+    <!-- ── LOGIN VIEW ── -->
+    <div id="vLogin">
+      <!-- OAuth -->
+      <div class="oauth-col">
+        <button class="oauth-big google" onclick="oauthLogin('google')">
+          <svg class="oauth-icon" width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Continue with Google
+        </button>
+        <button class="oauth-big" onclick="oauthLogin('github')">
+          <svg class="oauth-icon" width="18" height="18" viewBox="0 0 24 24" fill="var(--text-2)">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12"/>
+          </svg>
+          Continue with GitHub
+        </button>
+      </div>
+
+      <div class="sep">or email</div>
+
+      <div id="loginBanner" class="banner error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="loginBannerMsg"></span>
+      </div>
+
+      <div class="field"><label class="f-lbl">Email</label><input class="f-in" id="lE" type="email" placeholder="you@example.com" autocomplete="email"/></div>
+      <div class="field"><label class="f-lbl">Password</label><input class="f-in" id="lP" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <button class="sbtn" id="loginBtn" onclick="doLogin()">Sign in</button>
+    </div>
+
+    <!-- ── REGISTER VIEW ── -->
+    <div id="vRegister" style="display:none">
+      <div class="oauth-col">
+        <button class="oauth-big google" onclick="oauthLogin('google')">
+          <svg class="oauth-icon" width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Sign up with Google
+        </button>
+        <button class="oauth-big" onclick="oauthLogin('github')">
+          <svg class="oauth-icon" width="18" height="18" viewBox="0 0 24 24" fill="var(--text-2)">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 21.795 24 17.295 24 12c0-6.63-5.37-12-12-12"/>
+          </svg>
+          Sign up with GitHub
+        </button>
+      </div>
+
+      <div class="sep">or email</div>
+
+      <div id="regBanner" class="banner error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="regBannerMsg"></span>
+      </div>
+
+      <div class="field"><label class="f-lbl">Your name</label><input class="f-in" id="rN" placeholder="Alex" autocomplete="name"/></div>
+      <div class="field"><label class="f-lbl">Email</label><input class="f-in" id="rE" type="email" placeholder="you@example.com" autocomplete="email"/></div>
+      <div class="field"><label class="f-lbl">Password</label><input class="f-in" id="rP" type="password" placeholder="Min. 6 characters" autocomplete="new-password" onkeydown="if(event.key==='Enter')doRegister()"/></div>
+      <button class="sbtn" id="regBtn" onclick="doRegister()">Create account</button>
+    </div>
+
+    <!-- ── CONFIRM EMAIL VIEW ── -->
+    <div id="vConfirm" style="display:none">
+      <div class="confirm-view">
+        <div class="confirm-icon">📬</div>
+        <div class="confirm-title">Check your inbox</div>
+        <div class="confirm-body">We sent a confirmation link to<br><strong id="confirmEmail">—</strong><br><br>Click the link to activate your account, then come back and sign in.</div>
+        <button class="resend-btn" id="resendBtn" onclick="resendConfirm()">Resend email</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ CHAT MODAL ═══ -->
+<div class="overlay" id="chatOverlay">
+  <div class="card" style="width:352px;padding-bottom:0;overflow:hidden;display:flex;flex-direction:column">
+    <button class="card-x" onclick="closeM('chatOverlay')">✕</button>
+    <div class="card-title" style="margin-bottom:1.4rem">Chat</div>
+    <div class="chat-list" id="cMsgs"></div>
+    <div class="chat-bar" style="padding-bottom:.85rem">
+      <input id="cIn" placeholder="Message…" onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="chat-send" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SUPABASE ──────────────────────────────────────────────────────
+const SUPABASE_URL  = 'https://hsxifusbuodabemsvpmi.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhzeGlmdXNidW9kYWJlbXN2cG1pIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI1MjgxMzYsImV4cCI6MjA4ODEwNDEzNn0.Tf1_2z2MzUL_l_AIQawHQtvTyzT1i70k-ydcgqbsL58';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+// ── THEME ─────────────────────────────────────────────────────────
+const html = document.documentElement;
+const saved = localStorage.getItem('halo-theme');
+if (saved) html.setAttribute('data-theme', saved);
+function toggleTheme() {
+  const n = html.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  html.setAttribute('data-theme', n); localStorage.setItem('halo-theme', n);
+}
+
+// ── APP STATE ─────────────────────────────────────────────────────
+let appState = 'idle';
+let currentUser = null;
+let muted = false, sec = 0, timerRef;
+let queueEntryId = null, sessionId = null, peerUserId = null;
+let queueSub = null, sessionSub = null, chatSub = null;
+let pendingRegEmail = '';
+
+// ── AUTH INIT ─────────────────────────────────────────────────────
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data?.session?.user) setUserUI(data.session.user);
+})();
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_IN'  && session?.user) { setUserUI(session.user); closeM('authOverlay'); }
+  if (event === 'SIGNED_OUT') clearUserUI();
+});
+
+// Handle OAuth redirect back
+const hash = new URLSearchParams(window.location.hash.slice(1));
+if (hash.get('access_token')) {
+  // OAuth returned — Supabase SDK handles this automatically
+  window.history.replaceState(null, '', window.location.pathname);
+}
+
+function setUserUI(user) {
+  currentUser = user;
+  const name = user.user_metadata?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email.split('@')[0];
+  document.getElementById('uAv').textContent   = name[0].toUpperCase();
+  document.getElementById('uName').textContent = cap(name.split(' ')[0]);
+  document.getElementById('uPill').style.display    = 'flex';
+  document.getElementById('signinBtn').style.display = 'none';
+  t('Welcome, ' + cap(name.split(' ')[0]));
+}
+
+function clearUserUI() {
+  currentUser = null;
+  document.getElementById('uPill').style.display    = 'none';
+  document.getElementById('signinBtn').style.display = '';
+}
+
+// ── AUTH TABS ─────────────────────────────────────────────────────
+function switchTab(tab) {
+  const isLogin = tab === 'login';
+  document.getElementById('vLogin').style.display    = isLogin ? '' : 'none';
+  document.getElementById('vRegister').style.display = isLogin ? 'none' : '';
+  document.getElementById('vConfirm').style.display  = 'none';
+  document.getElementById('tabLogin').classList.toggle('active', isLogin);
+  document.getElementById('tabRegister').classList.toggle('active', !isLogin);
+  clearBanners();
+}
+
+function clearBanners() {
+  document.getElementById('loginBanner').classList.remove('show');
+  document.getElementById('regBanner').classList.remove('show');
+}
+
+function showBanner(id, msg, type = 'error') {
+  const banner = document.getElementById(id);
+  const msgEl  = document.getElementById(id + 'Msg');
+  if (msgEl) msgEl.textContent = msg;
+  banner.className = `banner ${type} show`;
+}
+
+// ── OAUTH ─────────────────────────────────────────────────────────
+async function oauthLogin(provider) {
+  const { error } = await sb.auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: window.location.href.split('?')[0].split('#')[0]
+    }
+  });
+  if (error) showBanner('loginBanner', error.message);
+}
+
+// ── EMAIL LOGIN ───────────────────────────────────────────────────
+async function doLogin() {
+  const email = document.getElementById('lE').value.trim();
+  const pass  = document.getElementById('lP').value;
+  if (!email || !pass) { showBanner('loginBanner', 'Please enter your email and password'); return; }
+
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  clearBanners();
+
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Sign in';
+
+  if (error) {
+    if (error.message.includes('Email not confirmed')) {
+      showBanner('loginBanner', 'Please confirm your email first. Check your inbox.');
+    } else if (error.message.includes('Invalid login')) {
+      showBanner('loginBanner', 'Wrong email or password.');
+    } else {
+      showBanner('loginBanner', error.message);
+    }
+  }
+  // success handled by onAuthStateChange
+}
+
+// ── EMAIL REGISTER ────────────────────────────────────────────────
+async function doRegister() {
+  const name  = document.getElementById('rN').value.trim() || 'Friend';
+  const email = document.getElementById('rE').value.trim();
+  const pass  = document.getElementById('rP').value;
+
+  if (!email || !pass) { showBanner('regBanner', 'Please fill in all fields'); return; }
+  if (pass.length < 6) { showBanner('regBanner', 'Password must be at least 6 characters'); return; }
+
+  const btn = document.getElementById('regBtn');
+  btn.disabled = true; btn.textContent = 'Creating…';
+  clearBanners();
+
+  const { data, error } = await sb.auth.signUp({
+    email, password: pass,
+    options: { data: { display_name: name } }
+  });
+
+  btn.disabled = false; btn.textContent = 'Create account';
+
+  if (error) { showBanner('regBanner', error.message); return; }
+
+  // If user is auto-confirmed (email confirmations disabled), sign them in immediately
+  if (data?.session) return; // onAuthStateChange handles it
+
+  // Otherwise show confirmation prompt
+  pendingRegEmail = email;
+  document.getElementById('confirmEmail').textContent = email;
+  document.getElementById('vRegister').style.display  = 'none';
+  document.getElementById('vConfirm').style.display   = '';
+  document.getElementById('authTabs').style.display   = 'none';
+}
+
+async function resendConfirm() {
+  if (!pendingRegEmail) return;
+  const btn = document.getElementById('resendBtn');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  await sb.auth.resend({ type: 'signup', email: pendingRegEmail });
+  btn.disabled = false; btn.textContent = 'Resend email';
+  t('Confirmation email sent');
+}
+
+// ── SIGN OUT ──────────────────────────────────────────────────────
+async function signOut() {
+  if (appState !== 'idle') await endCall();
+  await sb.auth.signOut();
+  t('Signed out');
+}
+
+// ── CIRCLE TAP ────────────────────────────────────────────────────
+function handleTap() {
+  if (appState === 'idle') {
+    if (!currentUser) { openM('authOverlay'); return; }
+    startSearch();
+  } else if (appState === 'in-call') {
+    toggleMute();
+  }
+}
+
+// ── MATCHMAKING ───────────────────────────────────────────────────
+async function startSearch() {
+  appState = 'finding';
+  setStatus('<span class="ell">Finding someone</span>');
+  setRings('finding');
+  document.getElementById('circle').classList.add('finding');
+  document.getElementById('cancelBtn').classList.add('show');
+
+  const { data, error } = await sb
+    .from('matchmaking_queue')
+    .insert({ user_id: currentUser.id, status: 'waiting' })
+    .select().single();
+
+  if (error) { cancelSearch(); t('Error joining queue'); return; }
+  queueEntryId = data.id;
+
+  queueSub = sb.channel('queue-watch-' + currentUser.id)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'matchmaking_queue' }, async (payload) => {
+      if (appState === 'finding' && payload.new.user_id !== currentUser.id && payload.new.status === 'waiting') {
+        await tryMatch(payload.new);
+      }
+    })
+    .subscribe();
+
+  await tryMatchExisting();
+}
+
+async function tryMatchExisting() {
+  if (appState !== 'finding') return;
+  const { data } = await sb.from('matchmaking_queue').select()
+    .eq('status', 'waiting').neq('user_id', currentUser.id)
+    .order('created_at', { ascending: true }).limit(1);
+  if (data?.length) await tryMatch(data[0]);
+}
+
+async function tryMatch(otherEntry) {
+  if (appState !== 'finding') return;
+  const { error } = await sb.from('matchmaking_queue')
+    .update({ status: 'matched' }).eq('id', otherEntry.id).eq('status', 'waiting');
+  if (error) return;
+  await sb.from('matchmaking_queue').update({ status: 'matched' }).eq('id', queueEntryId);
+  const [uA, uB] = [currentUser.id, otherEntry.user_id].sort();
+  const { data: session, error: e2 } = await sb
+    .from('call_sessions').insert({ user_a: uA, user_b: uB, status: 'active' }).select().single();
+  if (e2) return;
+  peerUserId = otherEntry.user_id;
+  connectCall(session.id);
+}
+
+async function cancelSearch() {
+  if (queueEntryId) {
+    await sb.from('matchmaking_queue').update({ status: 'cancelled' }).eq('id', queueEntryId);
+    queueEntryId = null;
+  }
+  if (queueSub) { sb.removeChannel(queueSub); queueSub = null; }
+  appState = 'idle';
+  setStatus('Tap to begin'); setRings('');
+  document.getElementById('circle').classList.remove('finding');
+  document.getElementById('cancelBtn').classList.remove('show');
+}
+
+async function connectCall(sid) {
+  if (queueSub) { sb.removeChannel(queueSub); queueSub = null; }
+  appState = 'in-call'; sessionId = sid;
+  const { data: profile } = await sb.from('profiles').select('display_name').eq('id', peerUserId).single();
+  const peerDisplayName = profile?.display_name || 'Someone';
+  document.getElementById('peerName').textContent = cap(peerDisplayName);
+  setStatus('In call');
+  document.getElementById('cancelBtn').classList.remove('show');
+  document.getElementById('circle').classList.remove('finding');
+  document.getElementById('circle').classList.add('active');
+  setRings('live');
+  show('timer'); show('peerRow'); show('controls');
+  startTimer();
+  t('Connected with ' + cap(peerDisplayName));
+  sessionSub = sb.channel('session-' + sid)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'call_sessions', filter: `id=eq.${sid}` }, (p) => {
+      if (p.new.status === 'ended' && appState === 'in-call') endCall(true);
+    }).subscribe();
+  chatSub = sb.channel('chat-' + sid)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages', filter: `session_id=eq.${sid}` }, (p) => {
+      if (p.new.sender_id !== currentUser.id) renderChatMsg(peerDisplayName, p.new.content, false);
+    }).subscribe();
+}
+
+async function endCall(peerEnded = false) {
+  if (appState === 'idle') return;
+  if (sessionId) await sb.from('call_sessions').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', sessionId);
+  if (sessionSub) { sb.removeChannel(sessionSub); sessionSub = null; }
+  if (chatSub)    { sb.removeChannel(chatSub);    chatSub    = null; }
+  if (queueSub)   { sb.removeChannel(queueSub);   queueSub   = null; }
+  appState = 'idle'; muted = false;
+  sessionId = null; peerUserId = null; queueEntryId = null;
+  clearInterval(timerRef); sec = 0;
+  setStatus('Tap to begin'); setRings('');
+  document.getElementById('circle').className = 'circle';
+  micSvg(false); hide('timer'); hide('peerRow'); hide('controls');
+  document.getElementById('muteBtn').className = 'ctrl-btn';
+  document.getElementById('cMsgs').innerHTML = '';
+  t(peerEnded ? 'Call ended by peer' : 'Call ended');
+}
+
+// ── MUTE ──────────────────────────────────────────────────────────
+function toggleMute(e) {
+  if (e) e.stopPropagation(); muted = !muted;
+  if (muted) {
+    document.getElementById('muteBtn').className = 'ctrl-btn is-muted';
+    document.getElementById('circle').className  = 'circle active muted';
+    micSvg(true); t('Muted');
+  } else {
+    document.getElementById('muteBtn').className = 'ctrl-btn';
+    document.getElementById('circle').className  = 'circle active';
+    micSvg(false); t('Mic on');
+  }
+}
+function micSvg(off) {
+  const i = off
+    ? `<rect x="9" y="2" width="6" height="12" rx="3" opacity=".25"/><path d="M5 10a7 7 0 0 0 14 0" opacity=".25"/><line x1="12" y1="17" x2="12" y2="21" opacity=".25"/><line x1="9" y1="21" x2="15" y2="21" opacity=".25"/><line x1="3" y1="3" x2="21" y2="21" stroke="var(--end-stroke)" stroke-width="1.6"/>`
+    : `<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/>`;
+  document.getElementById('micSvg').innerHTML = i;
+  document.getElementById('muteIco').innerHTML = i;
+}
+
+// ── CHAT ──────────────────────────────────────────────────────────
+async function sendChat() {
+  const inp = document.getElementById('cIn'), msg = inp.value.trim();
+  if (!msg || !sessionId) return;
+  inp.value = '';
+  renderChatMsg(document.getElementById('uName').textContent, msg, true);
+  await sb.from('chat_messages').insert({ session_id: sessionId, sender_id: currentUser.id, content: msg });
+}
+function renderChatMsg(name, content, isMe) {
+  const msgs = document.getElementById('cMsgs');
+  const d = document.createElement('div'); d.className = 'cmsg' + (isMe ? ' me' : '');
+  d.innerHTML = `<div class="cmsg-who">${esc(name)}</div><div class="cmsg-bubble">${esc(content)}</div>`;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── HELPERS ───────────────────────────────────────────────────────
+function setStatus(h) { document.getElementById('status').innerHTML = h; }
+function setRings(s) { ['r1','r2','r3'].forEach(id => { const el=document.getElementById(id); el.classList.remove('finding','live'); if(s) el.classList.add(s); }); }
+function startTimer() { clearInterval(timerRef); sec=0; timerRef=setInterval(()=>{ sec++; document.getElementById('timer').textContent=String(~~(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0'); },1000); }
+function show(id) { document.getElementById(id).classList.add('show'); }
+function hide(id) { document.getElementById(id).classList.remove('show'); }
+function openM(id)  { document.getElementById(id).classList.add('open'); }
+function closeM(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o=>{ o.addEventListener('click',function(e){if(e.target===this)this.classList.remove('open');}); });
+let tRef;
+function t(msg) { const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(tRef); tRef=setTimeout(()=>el.classList.remove('show'),2400); }
+function cap(s) { return s?s[0].toUpperCase()+s.slice(1):s; }
+document.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT')return; if(e.key==='m'&&appState==='in-call')toggleMute(); if(e.key==='Escape'){document.querySelectorAll('.overlay.open').forEach(o=>o.classList.remove('open'));if(appState==='finding')cancelSearch();else if(appState==='in-call')endCall();} });
+</script>
+</body>
+</html>
